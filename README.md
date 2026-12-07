@@ -1,42 +1,42 @@
-# XianzhiKrylov Single-GPU Customer Benchmark Suite
+# XianzhiKrylov 单卡性能评测套件
 
-Open-source single-GPU benchmark harness comparing **XianzhiKrylov** (public C ABI v3) against default **Ginkgo** on customer-submitted sparse linear systems (MatrixMarket `.mtx` and PETSc binary).
+面向客户提交稀疏线性系统（支持 MatrixMarket `.mtx` 与 PETSc 二进制格式）的单 GPU 自动化评测开源套件，用于对比 **XianzhiKrylov**（公开 C ABI v3）与默认 **Ginkgo** 的端到端准备及求解性能。
 
-## Compared Strategies (Fixed 7 Entries)
+## 固定 7 组评测策略
 
-All strategies run in **FP64**, zero initial guess (`x0 = 0`), relative RHS tolerance `1e-8`, `max_iterations = 1000`, and `restart = 30` (GMRES/FGMRES), with GPU-resident timing (`setup_ms` + `solve_ms`) and independent host `long double` true residual verification.
+所有策略均采用 **FP64**、零初值 `x0 = 0`、相对 RHS 停止容差 `1e-8`、`max_iterations = 1000`、`restart = 30`（GMRES / FGMRES），在 GPU 驻留数据上计时，并在计时外独立使用 `long double` 验算原系统真实相对残差 `||A x - b||_2 / ||b||_2`。
 
-| # | Strategy ID | Activation | XianzhiKrylov (JSON v2) | Ginkgo (Default C++ API) |
+| # | 策略 ID | 触发条件 | XianzhiKrylov 配置（JSON v2） | Ginkgo 配置（默认 C++ API） |
 |---|---|---|---|---|
-| 1 | `csr_cg_jacobi` | SPD candidate | `csr`, `matrix_symmetry: "spd"`, `pcg` + `jacobi` | `Cg` + `Jacobi(max_block_size=1)` |
-| 2 | `csr_bicgstab_jacobi` | Always | `csr`, `bicgstab` + `jacobi` | `Bicgstab` + `Jacobi(max_block_size=1)` |
-| 3 | `csr_bicgstab_ilu0_l0` | Always | `csr`, `bicgstab` + `ilu0` (`level: 0`) | `Bicgstab` + `Ilu<LowerTrs, UpperTrs>` |
-| 4 | `csr_gmres_ilu0_l0` | Always | `csr`, `gmres(30)` + `ilu0` (`level: 0`) | `Gmres(30)` + `Ilu<LowerTrs, UpperTrs>` |
-| 5 | `csr_gmres_ilu0_l2` | Always | `csr`, `gmres(30)` + `ilu0` (`level: 2`) | `Gmres(30)` + `Ilu<LowerIsai, UpperIsai>` |
-| 6 | `bsr_fgmres_ilu0` | `--block-size b` (`2,3,4,5`) | `bsr(b)`, `fgmres(30)` + `ilu0` (`level: 0` for `b=3`; `level: 2` for `b=2,4,5`) | CSR `Gmres(30, flexible=true)` + `Ilu<LowerTrs/UpperTrs>` (`b=3`) or `Ilu<LowerIsai/UpperIsai>` (`b=2,4,5`) |
+| 1 | `csr_cg_jacobi` | 检测到 SPD（或 `--spd true`） | `csr`, `matrix_symmetry: "spd"`, `pcg` + `jacobi` | `Cg` + `Jacobi(max_block_size=1)` |
+| 2 | `csr_bicgstab_jacobi` | 必跑 | `csr`, `bicgstab` + `jacobi` | `Bicgstab` + `Jacobi(max_block_size=1)` |
+| 3 | `csr_bicgstab_ilu0_l0` | 必跑 | `csr`, `bicgstab` + `ilu0` (`level: 0`) | `Bicgstab` + `Ilu<LowerTrs, UpperTrs>` |
+| 4 | `csr_gmres_ilu0_l0` | 必跑 | `csr`, `gmres(30)` + `ilu0` (`level: 0`) | `Gmres(30)` + `Ilu<LowerTrs, UpperTrs>` |
+| 5 | `csr_gmres_ilu0_l2` | 必跑 | `csr`, `gmres(30)` + `ilu0` (`level: 2`) | `Gmres(30)` + `Ilu<LowerIsai, UpperIsai>` |
+| 6 | `bsr_fgmres_ilu0` | `--block-size b` (`2,3,4,5`) | `bsr(b)`, `fgmres(30)` + `ilu0`（`b=3` 用 `level: 0`；`b=2/4/5` 用 `level: 2`） | CSR `Gmres(30, flexible=true)` + `Ilu<LowerTrs/UpperTrs>`（`b=3`）或 `Ilu<LowerIsai/UpperIsai>`（`b=2/4/5`） |
 | 7 | `bsr3_bicgstab_ilu0` | `--block-size 3` | `bsr(3)`, `bicgstab` + `ilu0` (`level: 0`) | CSR `Bicgstab` + `Ilu<LowerTrs, UpperTrs>` |
 
-Non-applicable strategies emit `"status": "SKIPPED"` with `"reason"`.
+`report.json` 中固定保留全部 7 条 `results`；未激活的策略输出 `"status": "SKIPPED"` 及 `"reason"`。
 
-## Build
+## 编译构建
 
-You can build both runners in one CMake tree or in separate build directories (for example, if XianzhiKrylov and Ginkgo target different CUDA toolkit versions).
+支持合并构建，也支持分目录独立构建（例如 XianzhiKrylov 与 Ginkgo 依赖不同 CUDA 工具链版本时）：
 
 ```bash
-# Build xk_runner
+# 编译 xk_runner
 cmake -S . -B build-xk \
   -DBUILD_XK_RUNNER=ON -DBUILD_GINKGO_RUNNER=OFF \
   -DXIANZHIKRYLOV_ROOT=/path/to/XianzhiKrylov
 cmake --build build-xk -j
 
-# Build gko_runner
+# 编译 gko_runner
 cmake -S . -B build-gko \
   -DBUILD_XK_RUNNER=OFF -DBUILD_GINKGO_RUNNER=ON \
   -DGINKGO_ROOT=/path/to/ginkgo
 cmake --build build-gko -j
 ```
 
-## Usage
+## 运行方式
 
 ```bash
 python3 scripts/run_suite.py \
@@ -46,19 +46,20 @@ python3 scripts/run_suite.py \
   --output report.json
 ```
 
-Optional flags:
-- `--rhs /path/to/rhs.mtx` (or PETSc Vec; when omitted, deterministically computes `b = A * 1`)
-- `--format auto|mtx|petsc` (default `auto`)
-- `--block-size 1|2|3|4|5` (default `1`; enables native BSR strategies)
-- `--spd auto|true|false` (default `auto`)
-- `--rtol 1e-8 --max-iter 1000 --restart 30`
-- `--raw-output raw.json` (optional per-round raw timings)
+常用可选参数：
+- `--rhs /path/to/rhs.mtx`：指定右端项向量（`.mtx` 或 PETSc Vec）；省略时自动按 `b = A · 1` 生成。
+- `--format auto|mtx|petsc`：显式指定输入格式（默认 `auto` 自动识别）。
+- `--block-size 1|2|3|4|5`：声明块结构并开启原生 BSR 对比策略（默认 `1`）。
+- `--spd auto|true|false`：控制 SPD 检测与 `csr_cg_jacobi` 触发（默认 `auto`）。
+- `--rtol 1e-8 --max-iter 1000 --restart 30`：调整停止容差、最大步数与重启维数。
+- `--timeout 300`：单次测试子进程超时上限（秒）。
+- `--raw-output raw.json`：可选输出每轮原始计时明细。
 
-## Timing Alignment
+## 分阶段计时与校验口径
 
-- Input `A`, `b`, and `x0` are uploaded to GPU memory prior to timing.
-- Each round resets `x0 = 0`, constructs a fresh solver instance, and synchronizes around two intervals:
-  - `setup_ms`: `ANALYSIS + NUMERIC_PREPARE` (XianzhiKrylov) vs `factory->generate(A)` (Ginkgo).
-  - `solve_ms`: `SOLVE` (XianzhiKrylov) vs `solver->apply(b, x)` (Ginkgo).
-- Round counts (`5+5`, `2+3`, or `0+1` for large systems) are selected automatically by matrix size.
-- After timing, solutions are copied back to host and verified against the original scalar system (`||A x - b||_2 / ||b||_2 <= rtol`).
+- 输入矩阵 `A`、右端项 `b` 与初值 `x0` 在计时开始前上传至 GPU；数据上传与独立真残差验算不计入求解耗时。
+- 每轮重置 `x0 = 0`、重新创建求解器句柄/工厂并执行同步，对齐两段耗时：
+  - `setup_ms`：XianzhiKrylov 为 `ANALYSIS + NUMERIC_PREPARE`；Ginkgo 为 `factory->generate(A)`。
+  - `solve_ms`：XianzhiKrylov 为 `SOLVE`；Ginkgo 为 `solver->apply(b, x)`。
+- 程序内部按矩阵阶数与非零元自动选择预热与测量轮次（常规 `5+5`、百万阶 `2+3`、千万阶 `0+1`），收敛项取正式轮中位数。
+- 仅当求解器声明收敛且独立计算的原系统相对 L2 残差 `<= rtol` 时记为 `CONVERGED` 并计算加速比。

@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "matrix_format": "csr",
+  "matrix_symmetry": "spd",
+  "block_size": 1,
+  "solver": {
+    "method": "pcg",
+    "preconditioner": "jacobi",
+    "max_iterations": 1000,
+    "relative_tolerance": 1e-8,
+    "absolute_tolerance": 0.0,
+    "initial_guess": "zero"
+  }
+}

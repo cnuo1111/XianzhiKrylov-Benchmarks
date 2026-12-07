@@ -1,0 +1,16 @@
+build/
+build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.o
+*.a
+*.so
+*.so.*
+__pycache__/
+*.pyc
+.DS_Store
+out/
+results/
+*.key

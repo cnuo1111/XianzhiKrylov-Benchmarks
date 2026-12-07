@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "matrix_format": "csr",
+  "block_size": 1,
+  "solver": {
+    "method": "bicgstab",
+    "preconditioner": "ilu0",
+    "level": 0,
+    "max_iterations": 1000,
+    "relative_tolerance": 1e-8,
+    "absolute_tolerance": 0.0,
+    "initial_guess": "zero"
+  }
+}

@@ -1,12 +1,12 @@
 # XianzhiKrylov 单卡性能评测套件
 
-面向客户提交稀疏线性系统（支持 MatrixMarket `.mtx` 与 PETSc 二进制格式）的单 GPU 自动化评测开源套件，用于对比 **XianzhiKrylov**（公开 C ABI v3）与默认 **Ginkgo** 的端到端准备及求解性能。
+面向客户提交稀疏线性系统（支持 MatrixMarket `.mtx` 与 PETSc 二进制格式）的单 GPU 自动化评测开源套件，用于对比 **XianzhiKrylov** 与 **Ginkgo** 的端到端准备及求解性能。
 
 ## 固定 7 组评测策略
 
-所有策略均采用 **FP64**、零初值 `x0 = 0`、相对 RHS 停止容差 `1e-8`、`max_iterations = 1000`、`restart = 30`（GMRES / FGMRES），在 GPU 驻留数据上计时，并在计时外独立使用 `long double` 验算原系统真实相对残差 `||A x - b||_2 / ||b||_2`。
+所有策略均采用 **FP64**、零初值 `x0 = 0`、相对残差容差 `1e-8`（`||b - A x||_2 / ||b||_2 <= 1e-8`）、`max_iterations = 1000`、`restart = 30`（GMRES / FGMRES），在 GPU 驻留数据上计时，并在计时外独立使用 `long double` 验算原系统真实相对残差 `||A x - b||_2 / ||b||_2`。
 
-| # | 策略 ID | 触发条件 | XianzhiKrylov 配置（JSON v2） | Ginkgo 配置（默认 C++ API） |
+| # | 策略 ID | 触发条件 | XianzhiKrylov 配置（JSON v2） | Ginkgo 配置（C++ API） |
 |---|---|---|---|---|
 | 1 | `csr_cg_jacobi` | 检测到 SPD（或 `--spd true`） | `csr`, `matrix_symmetry: "spd"`, `pcg` + `jacobi` | `Cg` + `Jacobi(max_block_size=1)` |
 | 2 | `csr_bicgstab_jacobi` | 必跑 | `csr`, `bicgstab` + `jacobi` | `Bicgstab` + `Jacobi(max_block_size=1)` |
